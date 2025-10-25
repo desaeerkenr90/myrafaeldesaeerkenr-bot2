@@ -416,10 +416,15 @@ async def send_admin_and_thank(target_message: Message, state: FSMContext, bot: 
     data = await state.get_data()
     total = estimate_cost(data)  # внутренняя оценка — админу
 
-    # Пользователю
-    await target_message.answer("✅ Спасибо! Мы свяжемся с вами в ближайшее время. Меню: /start")
+    # 💰 Показываем пользователю ориентировочную цену
+    approx_text = (
+        f"💰 Примерная стоимость установки: <b>от {total:,} ₽</b>\n"
+        "(точная сумма будет рассчитана после консультации)\n\n"
+        "✅ Спасибо! Мы свяжемся с вами в ближайшее время. Меню: /start"
+    )
+    await target_message.answer(approx_text, parse_mode=ParseMode.HTML)
 
-    # Админу
+    # 👨‍💻 Отправляем админу полную заявку
     if ADMIN_CHAT_ID:
         admin_text = (
             "📩 <b>Новая заявка</b>\n"
@@ -435,12 +440,13 @@ async def send_admin_and_thank(target_message: Message, state: FSMContext, bot: 
             f"Оборудование: {data.get('equip')}\n"
             f"Сроки: {data.get('time')}\n"
             f"Подарок: {data.get('gift')}\n"
-            f"(внутр. оценка: ~{total} ₽)"
+            f"(внутр. оценка: ~{total:,} ₽)"
         )
         try:
             await bot.send_message(int(ADMIN_CHAT_ID), admin_text, parse_mode=ParseMode.HTML)
         except Exception as e:
             logging.error(f"Не удалось отправить админу: {e}")
+
     await state.clear()
 
 # ---------- Перехват свободных текстов вне опроса ----------
